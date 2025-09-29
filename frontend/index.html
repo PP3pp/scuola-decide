@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Scuola Decide - Democrazia Partecipativa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome per icone -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Stili precedenti mantenuti */
+        @keyframes badgePulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .vote-btn {
+            transition: all 0.2s ease;
+        }
+        .vote-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .badge-animate {
+            animation: badgePulse 2s infinite;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .dark .modal-content {
+            background-color: #374151;
+            color: white;
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #6366f1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            z-index: 1001;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            background-color: #10b981;
+        }
+        
+        .notification.error {
+            background-color: #ef4444;
+        }
+        
+        .notification.info {
+            background-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Notification System -->
+    <div id="notification" class="notification hidden">
+        <div class="flex items-center">
+            <i id="notificationIcon" class="fas fa-info-circle mr-2"></i>
+            <span id="notificationText">Notifica</span>
+        </div>
+    </div>
+
+    <!-- Barra di navigazione -->
+    <nav class="bg-indigo-600 dark:bg-indigo-800 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-vote-yea text-2xl"></i>
+                <h1 class="text-2xl font-bold">La Scuola Decide</h1>
+            </div>
+            <div class="hidden md:flex space-x-6">
+                <a href="#" class="hover:text-indigo-200 font-medium">Home</a>
+                <a href="#proposte" class="hover:text-indigo-200 font-medium">Proposte</a>
+                <a href="#vota" class="hover:text-indigo-200 font-medium">Vota</a>
+                <a href="#classifica" class="hover:text-indigo-200 font-medium">Classifica</a>
+                <a href="#quiz" class="hover:text-indigo-200 font-medium">Quiz</a>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div id="userInfo" class="hidden items-center space-x-2">
+                    <img id="userAvatar" class="h-8 w-8 rounded-full" src="" alt="Avatar">
+                    <span id="userName" class="font-medium"></span>
+                </div>
+                <button id="loginBtn" class="bg-white text-indigo-600 hover:bg-gray-100 font-bold py-2 px-4 rounded-full transition-all">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Accedi
+                </button>
+                <button class="md:hidden text-2xl" id="menuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Menu mobile -->
+        <div class="md:hidden hidden bg-indigo-700 dark:bg-indigo-900 mt-2 p-4 rounded-lg" id="mobileMenu">
+            <a href="#" class="block py-2 hover:text-indigo-200">Home</a>
+            <a href="#proposte" class="block py-2 hover:text-indigo-200">Proposte</a>
+            <a href="#vota" class="block py-2 hover:text-indigo-200">Vota</a>
+            <a href="#classifica" class="block py-2 hover:text-indigo-200">Classifica</a>
+            <a href="#quiz" class="block py-2 hover:text-indigo-200">Quiz</a>
+        </div>
+    </nav>
+
+    <!-- Modal Login -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Accedi con la tua email</h2>
+                <button id="closeModal" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="loginForm">
+                <div class="mb-4">
+                    <label for="email" class="block text-gray-700 dark:text-gray-300 mb-2">Email scolastica</label>
+                    <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white" placeholder="nome.cognome@marchesieducation.it" required>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Utilizza la tua email istituzionale @marchesieducation.it</p>
+                </div>
+                <div class="mb-4">
+                    <label for="userClass" class="block text-gray-700 dark:text-gray-300 mb-2">Classe</label>
+                    <select id="userClass" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white" required>
+                        <option value="">Seleziona la tua classe</option>
+                        <option value="1A">1°A</option>
+                        <option value="1B">1°B</option>
+                        <option value="1C">1°C</option>
+                        <option value="2A">2°A</option>
+                        <option value="2B">2°B</option>
+                        <option value="2C">2°C</option>
+                        <option value="3A">3°A</option>
+                        <option value="3B">3°B</option>
+                        <option value="3C">3°C</option>
+                        <option value="4A">4°A</option>
+                        <option value="4B">4°B</option>
+                        <option value="4C">4°C</option>
+                        <option value="5A">5°A</option>
+                        <option value="5B">5°B</option>
+                        <option value="5C">5°C</option>
+                    </select>
+                </div>
+                <div class="mb-6">
+                    <label for="password" class="block text-gray-700 dark:text-gray-300 mb-2">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white" placeholder="La tua password" required>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-all flex justify-center items-center">
+                    <span id="loginBtnText">Accedi</span>
+                    <div id="loginLoader" class="loader hidden ml-2" style="width: 20px; height: 20px;"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Nuova Proposta -->
+    <div id="proposalModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Nuova Proposta</h2>
+                <button id="closeProposalModal" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="proposalForm">
+                <div class="mb-4">
+                    <label for="proposalTitle" class="block text-gray-700 dark:text-gray-300 mb-2">Titolo della proposta</label>
+                    <input type="text" id="proposalTitle" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white" placeholder="Es: Aula studio condivisa" required maxlength="100">
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><span id="titleCounter">0</span>/100 caratteri</p>
+                </div>
+                <div class="mb-4">
+                    <label for="proposalDescription" class="block text-gray-700 dark:text-gray-300 mb-2">Descrizione</label>
+                    <textarea id="proposalDescription" rows="4" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white" placeholder="Descrivi la tua proposta in dettaglio..." required maxlength="500"></textarea>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><span id="descCounter">0</span>/500 caratteri</p>
+                </div>
+                <div class="mb-6">
+                    <label for="proposalCategory" class="block text-gray-700 dark:text-gray-300 mb-2">Categoria</label>
+                    <select id="proposalCategory" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white" required>
+                        <option value="">Seleziona una categoria</option>
+                        <option value="infrastrutture">Infrastrutture e Spazi</option>
+                        <option value="didattica">Didattica e Formazione</option>
+                        <option value="eventi">Eventi e Attività</option>
+                        <option value="servizi">Servizi agli Studenti</option>
+                        <option value="altro">Altro</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-all flex justify-center items-center">
+                    <span id="proposalBtnText">Invia Proposta</span>
+                    <div id="proposalLoader" class="loader hidden ml-2" style="width: 20px; height: 20px;"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="py-16 px-4 text-center bg-gradient-to-r from-indigo-500 to-purple-600 dark:from-indigo-700 dark:to-purple-800 text-white">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl md:text-6xl font-bold mb-6">La tua voce conta!</h1>
+            <p class="text-xl md:text-2xl mb-8">Proponi, vota e trasforma la tua scuola con un semplice click</p>
+            <div class="flex flex-col md:flex-row justify-center gap-4">
+                <button id="newProposalBtn" class="bg-white text-indigo-600 hover:bg-gray-100 font-bold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-lightbulb mr-2"></i> Proponi un'idea
+                </button>
+                <a href="#vota" class="bg-indigo-800 hover:bg-indigo-900 text-white font-bold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-vote-yea mr-2"></i> Vota ora
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sezione Proposte -->
+    <section id="proposte" class="py-12 px-4 bg-white dark:bg-gray-800">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-12 text-gray-800 dark:text-white">Ultime Proposte</h2>
+            
+            <div id="loadingProposals" class="text-center py-8">
+                <div class="loader mx-auto"></div>
+                <p class="mt-4 text-gray-600 dark:text-gray-400">Caricamento proposte...</p>
+            </div>
+            
+            <div id="proposalsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 hidden">
+                <!-- Le proposte verranno caricate dinamicamente qui -->
+            </div>
+            
+            <div id="noProposals" class="text-center py-12 hidden">
+                <i class="fas fa-lightbulb text-6xl text-gray-400 mb-4"></i>
+                <h3 class="text-2xl font-bold text-gray-600 dark:text-gray-400 mb-2">Nessuna proposta ancora</h3>
+                <p class="text-gray-500 dark:text-gray-500 mb-6">Sii il primo a proporre un'idea per migliorare la scuola!</p>
+                <button id="firstProposalBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-plus mr-2"></i> Crea la prima proposta
+                </button>
+            </div>
+            
+            <div class="text-center mt-12">
+                <button id="showMoreProposals" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg hidden">
+                    <i class="fas fa-plus mr-2"></i> Carica altre proposte
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sezione Votazioni -->
+    <section id="vota" class="py-12 px-4 bg-gray-100 dark:bg-gray-700">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-12 text-gray-800 dark:text-white">Votazioni Attive</h2>
+            
+            <div id="noActiveVotings" class="text-center py-12">
+                <i class="fas fa-vote-yea text-6xl text-gray-400 mb-4"></i>
+                <h3 class="text-2xl font-bold text-gray-600 dark:text-gray-400 mb-2">Nessuna votazione attiva</h3>
+                <p class="text-gray-500 dark:text-gray-500 mb-6">Al momento non ci sono votazioni in corso. Torna presto per partecipare!</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sezione Classifica -->
+    <section id="classifica" class="py-12 px-4 bg-white dark:bg-gray-800">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-12 text-gray-800 dark:text-white">Classifica Partecipanti</h2>
+            
+            <div class="bg-gray-100 dark:bg-gray-700 rounded-xl shadow-lg p-6 mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white">Leaderboard</h3>
+                    <div class="flex items-center">
+                        <i class="fas fa-trophy text-yellow-500 mr-2"></i>
+                        <span class="font-medium">Punti totali</span>
+                    </div>
+                </div>
+                
+                <!-- Tabella classifica -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-600">
+                        <thead class="bg-gray-200 dark:bg-gray-600">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider">Posizione</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider">Studente</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider">Proposte</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider">Voti</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider">Punti</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider">Badge</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody" class="bg-white dark:bg-gray-700 divide-y divide-gray-200 dark:divide-gray-600">
+                            <!-- La classifica verrà popolata dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="emptyLeaderboard" class="text-center py-8">
+                    <i class="fas fa-users text-4xl text-gray-400 mb-4"></i>
+                    <h3 class="text-xl font-bold text-gray-600 dark:text-gray-400 mb-2">Classifica vuota</h3>
+                    <p class="text-gray-500 dark:text-gray-500">Partecipa alle attività per apparire in classifica!</p>
+                </div>
+            </div>
+            
+            <!-- Badge disponibili -->
+            <div class="bg-gray-100 dark:bg-gray-700 rounded-xl shadow-lg p-6">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800 dark:text-white">Badge Disponibili</h3>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <!-- Badge 1 -->
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg text-center shadow-md">
+                        <div class="badge-animate inline-block mb-3">
+                            <i class="fas fa-medal text-yellow-500 text-4xl"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 dark:text-white mb-1">Campione</h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">Primo in classifica</p>
+                    </div>
+                    
+                    <!-- Badge 2 -->
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg text-center shadow-md">
+                        <div class="badge-animate inline-block mb-3">
+                            <i class="fas fa-lightbulb text-indigo-500 text-4xl"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 dark:text-white mb-1">Ideatore</h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">5+ proposte</p>
+                    </div>
+                    
+                    <!-- Badge 3 -->
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg text-center shadow-md">
+                        <div class="badge-animate inline-block mb-3">
+                            <i class="fas fa-fire text-orange-500 text-4xl"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 dark:text-white mb-1">Attivo</h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">50+ voti dati</p>
+                    </div>
+                    
+                    <!-- Badge 4 -->
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg text-center shadow-md">
+                        <div class="badge-animate inline-block mb-3">
+                            <i class="fas fa-heart text-red-500 text-4xl"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 dark:text-white mb-1">Popolare</h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">100+ voti ricevuti</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sezione Quiz -->
+    <section id="quiz" class="py-12 px-4 bg-indigo-50 dark:bg-gray-700">
+        <div class="max-w-3xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-12 text-gray-800 dark:text-white">Quiz</h2>
+            
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl overflow-hidden">
+                <!-- Quiz container -->
+                <div id="quizContainer" class="p-6">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">Quanto conosci la scuola in generale?</h3>
+                        <p class="text-gray-600 dark:text-gray-300">Rispondi correttamente e guadagna punti extra!</p>
+                    </div>
+                    
+                    <!-- Progress bar -->
+                    <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5 mb-6">
+                        <div id="quizProgress" class="bg-indigo-600 h-2.5 rounded-full" style="width: 0%"></div>
+                    </div>
+                    
+                    <!-- Question container -->
+                    <div id="questionContainer" class="mb-8">
+                        <h4 id="questionText" class="text-xl font-semibold text-gray-800 dark:text-white mb-4">Caricamento domanda...</h4>
+                        
+                        <!-- risposte saranno inserite qui da JavaScript -->
+                        <div id="answerOptions" class="space-y-3"></div>
+                    </div>
+                    
+                    <!-- Results container (inizialmente nascosto) -->
+                    <div id="resultsContainer" class="hidden text-center py-8">
+                        <div class="text-6xl mb-6">🎉</div>
+                        <h3 id="resultsTitle" class="text-2xl font-bold text-gray-800 dark:text-white mb-2">Quiz completato!</h3>
+                        <p id="resultsText" class="text-gray-600 dark:text-gray-300 mb-6">Hai totalizzato <span id="scoreValue" class="font-bold text-indigo-600 dark:text-indigo-400">0</span> punti</p>
+                        <button id="restartQuiz" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                            <i class="fas fa-redo mr-2"></i> Riprova
+                        </button>
+                    </div>
+                    
+                    <!-- bottoni navigazione -->
+                    <div class="flex justify-between pt-4 border-t border-gray-200 dark:border-gray-600">
+                        <button id="prevButton" class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-800 dark:text-white font-bold py-2 px-6 rounded-full transition-all disabled:opacity-50" disabled>
+                            <i class="fas fa-arrow-left mr-2"></i> Precedente
+                        </button>
+                        <button id="nextButton" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-full transition-all">
+                            Successivo <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Quiz completato -->
+                <div id="quizCelebration" class="hidden p-6 bg-indigo-100 dark:bg-indigo-900 text-center">
+                    <div class="text-6xl mb-4">🏆</div>
+                    <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">Fantastico!</h3>
+                    <p class="text-gray-600 dark:text-gray-300 mb-4">Hai guadagnato 50 punti per aver completato il quiz!</p>
+                    <button id="closeQuiz" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-full transition-all">
+                        <i class="fas fa-times mr-2"></i> Chiudi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12 px-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4">La Scuola Decide</h3>
+                    <p class="text-gray-400">Una piattaforma per dare voce agli studenti e trasformare insieme la scuola.</p>
+                    <div class="flex space-x-4 mt-6">
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-bold mb-4">Link veloci</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Come funziona</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Regolamento</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">FAQ</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Contatti</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-bold mb-4">Scarica l'app</h3>
+                    <p class="text-gray-400 mb-4">Presto disponibile su App Store e Google Play</p>
+                    <div class="flex space-x-3">
+                        <button class="bg-gray-700 hover:bg-gray-600 text-white py-2 px-4 rounded-lg flex items-center">
+                            <i class="fab fa-apple mr-2"></i> App Store
+                        </button>
+                        <button class="bg-gray-700 hover:bg-gray-600 text-white py-2 px-4 rounded-lg flex items-center">
+                            <i class="fab fa-google-play mr-2"></i> Google Play
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-12 pt-8 text-center text-gray-400">
+                <p>© 2023 La Scuola Decide. Tutti i diritti riservati.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Stato dell'applicazione - SEMPLIFICATO
+        let currentUser = null;
+        let proposals = [];
+        let leaderboard = [];
+        let userVotes = new Set();
+        let displayedProposals = 3;
+
+        // DEBUG: Funzione per controllare lo stato
+        function debugState() {
+            console.log('Current User:', currentUser);
+            console.log('Proposals:', proposals);
+            console.log('User Votes:', userVotes);
+        }
+
+        // Notifiche
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            const notificationIcon = document.getElementById('notificationIcon');
+            
+            notificationText.textContent = message;
+            notification.className = `notification ${type}`;
+            
+            if (type === 'success') {
+                notificationIcon.className = 'fas fa-check-circle mr-2';
+            } else if (type === 'error') {
+                notificationIcon.className = 'fas fa-exclamation-triangle mr-2';
+            } else {
+                notificationIcon.className = 'fas fa-info-circle mr-2';
+            }
+            
+            notification.classList.remove('hidden');
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    notification.classList.add('hidden');
+                }, 300);
+            }, 5000);
+        }
+        
+        // Menu mobile
+        document.getElementById('menuBtn').addEventListener('click', function() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        });
+        
+        // Gestione modali
+        document.getElementById('loginBtn').addEventListener('click', function() {
+            document.getElementById('loginModal').style.display = 'flex';
+        });
+        
+        document.getElementById('closeModal').addEventListener('click', function() {
+            document.getElementById('loginModal').style.display = 'none';
+        });
+        
+        document.getElementById('newProposalBtn').addEventListener('click', function() {
+            if (currentUser) {
+                document.getElementById('proposalModal').style.display = 'flex';
+            } else {
+                document.getElementById('loginModal').style.display = 'flex';
+                showNotification('Devi accedere per creare una proposta', 'info');
+            }
+        });
+        
+        document.getElementById('firstProposalBtn').addEventListener('click', function() {
+            if (currentUser) {
+                document.getElementById('proposalModal').style.display = 'flex';
+            } else {
+                document.getElementById('loginModal').style.display = 'flex';
+                showNotification('Devi accedere per creare una proposta', 'info');
+            }
+        });
+        
+        document.getElementById('closeProposalModal').addEventListener('click', function() {
+            document.getElementById('proposalModal').style.display = 'none';
+        });
+        
+        // Chiudi modali cliccando fuori
+        window.addEventListener('click', function(event) {
+            if (event.target === document.getElementById('loginModal')) {
+                document.getElementById('loginModal').style.display = 'none';
+            }
+            if (event.target === document.getElementById('proposalModal')) {
+                document.getElementById('proposalModal').style.display = 'none';
+            }
+        });
+        
+        // Contatori caratteri per proposta
+        document.getElementById('proposalTitle').addEventListener('input', function() {
+            document.getElementById('titleCounter').textContent = this.value.length;
+        });
+        
+        document.getElementById('proposalDescription').addEventListener('input', function() {
+            document.getElementById('descCounter').textContent = this.value.length;
+        });
+        
+        // Login form - VERSIONE SEMPLIFICATA
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const userClass = document.getElementById('userClass').value;
+            
+            // Mostra loading
+            document.getElementById('loginBtnText').textContent = 'Accesso in corso...';
+            document.getElementById('loginLoader').classList.remove('hidden');
+            
+            // Verifica email
+            if (!email.endsWith('@marchesieducation.it')) {
+                showNotification('Per favore, utilizza la tua email istituzionale @marchesieducation.it', 'error');
+                document.getElementById('loginBtnText').textContent = 'Accedi';
+                document.getElementById('loginLoader').classList.add('hidden');
+                return;
+            }
+            
+            // Verifica classe
+            if (!userClass) {
+                showNotification('Per favore, seleziona la tua classe', 'error');
+                document.getElementById('loginBtnText').textContent = 'Accedi';
+                document.getElementById('loginLoader').classList.add('hidden');
+                return;
+            }
+            
+            try {
+                // Simula login
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                currentUser = {
+                    email: email,
+                    displayName: formatDisplayName(email.split('@')[0]),
+                    userClass: userClass,
+                    uid: 'user-' + Date.now(), // ID unico basato sul timestamp
+                    avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(email.split('@')[0])}&background=6366f1&color=fff`
+                };
+                
+                // Salva utente nel localStorage
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                // Aggiorna UI
+                updateUIAfterLogin();
+                document.getElementById('loginModal').style.display = 'none';
+                
+                // Reset form
+                document.getElementById('loginForm').reset();
+                document.getElementById('loginBtnText').textContent = 'Accedi';
+                document.getElementById('loginLoader').classList.add('hidden');
+                
+                showNotification(`Benvenuto, ${currentUser.displayName}!`, 'success');
+                
+                // Carica dati utente
+                loadUserData();
+                
+            } catch (error) {
+                console.error('Errore login:', error);
+                showNotification('Errore durante l\'accesso. Riprova.', 'error');
+                document.getElementById('loginBtnText').textContent = 'Accedi';
+                document.getElementById('loginLoader').classList.add('hidden');
+            }
+        });
+        
+        // Aggiorna UI dopo login
+        function updateUIAfterLogin() {
+            document.getElementById('userInfo').classList.remove('hidden');
+            document.getElementById('userName').textContent = currentUser.displayName;
+            document.getElementById('userAvatar').src = currentUser.avatar;
+            document.getElementById('loginBtn').innerHTML = '<i class="fas fa-sign-out-alt mr-2"></i> Esci';
+        }
+        
+        // Logout
+        document.getElementById('loginBtn').addEventListener('click', function() {
+            if (currentUser) {
+                currentUser = null;
+                localStorage.removeItem('currentUser');
+                document.getElementById('userInfo').classList.add('hidden');
+                this.innerHTML = '<i class="fas fa-sign-in-alt mr-2"></i> Accedi';
+                showNotification('Arrivederci!', 'info');
+                // Ricarica le proposte per rimuovere i pulsanti di eliminazione
+                renderProposals();
+            }
+        });
+        
+        // Formatta il nome per la visualizzazione
+        function formatDisplayName(emailPrefix) {
+            return emailPrefix.split('.')
+                .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+                .join(' ');
+        }
+        
+        // Nuova proposta form
+        document.getElementById('proposalForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showNotification('Devi prima accedere per inviare una proposta', 'error');
+                return;
+            }
+            
+            const title = document.getElementById('proposalTitle').value;
+            const description = document.getElementById('proposalDescription').value;
+            const category = document.getElementById('proposalCategory').value;
+            
+            // Mostra loading
+            document.getElementById('proposalBtnText').textContent = 'Invio in corso...';
+            document.getElementById('proposalLoader').classList.remove('hidden');
+            
+            try {
+                // Simula invio
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Crea nuova proposta
+                const newProposal = {
+                    id: 'proposal-' + Date.now(),
+                    title: title,
+                    description: description,
+                    category: category,
+                    author: currentUser.displayName,
+                    authorEmail: currentUser.email,
+                    authorId: currentUser.uid, // IMPORTANTE: collega la proposta all'utente
+                    votes: 0,
+                    status: 'in-votazione',
+                    timestamp: Date.now(),
+                    supporters: []
+                };
+                
+                // Aggiungi alla lista locale
+                proposals.unshift(newProposal);
+                
+                // Salva nel localStorage
+                saveProposalsToStorage();
+                
+                // Aggiorna UI
+                renderProposals();
+                document.getElementById('proposalModal').style.display = 'none';
+                document.getElementById('proposalForm').reset();
+                document.getElementById('titleCounter').textContent = '0';
+                document.getElementById('descCounter').textContent = '0';
+                
+                // Reset loading
+                document.getElementById('proposalBtnText').textContent = 'Invia Proposta';
+                document.getElementById('proposalLoader').classList.add('hidden');
+                
+                showNotification('Proposta inviata con successo!', 'success');
+                
+                // Aggiorna classifica
+                updateLeaderboard();
+                
+            } catch (error) {
+                console.error('Errore invio proposta:', error);
+                showNotification('Errore durante l\'invio della proposta. Riprova.', 'error');
+                document.getElementById('proposalBtnText').textContent = 'Invia Proposta';
+                document.getElementById('proposalLoader').classList.add('hidden');
+            }
+        });
+        
+        // Salva proposte nel localStorage
+        function saveProposalsToStorage() {
+            localStorage.setItem('schoolProposals', JSON.stringify(proposals));
+        }
+        
+        // Carica proposte dal localStorage
+        function loadProposalsFromStorage() {
+            const savedProposals = localStorage.getItem('schoolProposals');
+            if (savedProposals) {
+                proposals = JSON.parse(savedProposals);
+            }
+        }
+        
+        // Carica proposte
+        function loadProposals() {
+            setTimeout(() => {
+                loadProposalsFromStorage();
+                renderProposals();
+                
+                document.getElementById('loadingProposals').classList.add('hidden');
+                if (proposals.length > 0) {
+                    document.getElementById('proposalsContainer').classList.remove('hidden');
+                    if (proposals.length > displayedProposals) {
+                        document.getElementById('showMoreProposals').classList.remove('hidden');
+                    }
+                } else {
+                    document.getElementById('noProposals').classList.remove('hidden');
+                }
+            }, 800);
+        }
+        
+        // Renderizza proposte - VERSIONE CORRETTA
+        function renderProposals() {
+            const container = document.getElementById('proposalsContainer');
+            container.innerHTML = '';
+            
+            const proposalsToShow = proposals.slice(0, displayedProposals);
+            
+            proposalsToShow.forEach(proposal => {
+                const statusClass = {
+                    'in-votazione': 'bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200',
+                    'approvata': 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200',
+                    'in-revisione': 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200'
+                }[proposal.status] || 'bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200';
+                
+                const statusText = {
+                    'in-votazione': 'In votazione',
+                    'approvata': 'Approvata',
+                    'in-revisione': 'In revisione'
+                }[proposal.status] || 'In attesa';
+                
+                const timeAgo = getTimeAgo(proposal.timestamp);
+                const hasVoted = userVotes.has(proposal.id);
+                
+                // DEBUG: Controlla se l'utente è il proprietario
+                const isOwner = currentUser && proposal.authorId === currentUser.uid;
+                console.log('Proposal Owner Check:', {
+                    proposalId: proposal.id,
+                    proposalAuthorId: proposal.authorId,
+                    currentUserId: currentUser?.uid,
+                    isOwner: isOwner
+                });
+                
+                const proposalElement = document.createElement('div');
+                proposalElement.className = 'bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden shadow-lg card-hover';
+                proposalElement.innerHTML = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex space-x-2">
+                                <span class="${statusClass} text-xs font-semibold px-3 py-1 rounded-full">${statusText}</span>
+                                ${isOwner ? '<span class="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-semibold px-3 py-1 rounded-full">Tua proposta</span>' : ''}
+                            </div>
+                            <span class="text-gray-500 dark:text-gray-400 text-sm">${timeAgo}</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3 text-gray-800 dark:text-white">${proposal.title}</h3>
+                        <p class="text-gray-600 dark:text-gray-300 mb-4">${proposal.description}</p>
+                        
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <i class="fas fa-user-graduate text-indigo-500 mr-2"></i>
+                                <span class="text-gray-700 dark:text-gray-300">${proposal.author}</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-heart ${hasVoted ? 'text-red-500' : 'text-gray-400'} mr-1"></i>
+                                <span class="text-gray-700 dark:text-gray-300">${proposal.votes}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-100 dark:bg-gray-600 px-6 py-4">
+                        <div class="flex space-x-2">
+                            <button class="flex-1 bg-indigo-600 hover:bg-indigo-700 ${hasVoted ? 'opacity-75 cursor-not-allowed' : ''} text-white font-bold py-2 px-4 rounded-full vote-btn transition-all" 
+                                    data-id="${proposal.id}" ${hasVoted ? 'disabled' : ''}>
+                                <i class="fas fa-thumbs-up mr-2"></i> ${hasVoted ? 'Già supportata' : 'Supporta'}
+                            </button>
+                            ${isOwner ? `
+                                <button class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full delete-btn transition-all" data-id="${proposal.id}">
+                                    <i class="fas fa-trash mr-2"></i> Elimina
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(proposalElement);
+            });
+            
+            // Aggiorna pulsante "Carica altre proposte"
+            if (proposals.length <= displayedProposals) {
+                document.getElementById('showMoreProposals').classList.add('hidden');
+            } else {
+                document.getElementById('showMoreProposals').classList.remove('hidden');
+            }
+            
+            // Aggiungi event listeners
+            document.querySelectorAll('.vote-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const proposalId = this.getAttribute('data-id');
+                    supportProposal(proposalId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const proposalId = this.getAttribute('data-id');
+                    deleteProposal(proposalId);
+                });
+            });
+        }
+        
+        // Carica altre proposte
+        document.getElementById('showMoreProposals').addEventListener('click', function() {
+            displayedProposals += 3;
+            renderProposals();
+        });
+        
+        // Supporta una proposta
+        function supportProposal(proposalId) {
+            if (!currentUser) {
+                document.getElementById('loginModal').style.display = 'flex';
+                showNotification('Devi accedere per supportare una proposta', 'info');
+                return;
+            }
+            
+            const proposal = proposals.find(p => p.id === proposalId);
+            if (proposal) {
+                if (userVotes.has(proposalId)) {
+                    showNotification('Hai già supportato questa proposta!', 'info');
+                    return;
+                }
+                
+                proposal.supporters.push(currentUser.uid);
+                proposal.votes++;
+                userVotes.add(proposalId);
+                
+                saveProposalsToStorage();
+                saveUserVotesToStorage();
+                
+                renderProposals();
+                showNotification(`Hai supportato "${proposal.title}"`, 'success');
+                
+                updateLeaderboard();
+            }
+        }
+        
+        // Elimina una proposta 
+        function deleteProposal(proposalId) {
+            console.log('Tentativo di eliminare proposta:', proposalId);
+            
+            if (!currentUser) {
+                showNotification('Devi accedere per eliminare una proposta', 'error');
+                return;
+            }
+
+            const proposal = proposals.find(p => p.id === proposalId);
+            if (!proposal) {
+                showNotification('Proposta non trovata', 'error');
+                return;
+            }
+
+            // DEBUG: Controlla ownership
+            console.log('Controllo ownership:', {
+                proposalAuthorId: proposal.authorId,
+                currentUserId: currentUser.uid,
+                isOwner: proposal.authorId === currentUser.uid
+            });
+
+            if (proposal.authorId !== currentUser.uid) {
+                showNotification('Puoi eliminare solo le tue proposte', 'error');
+                return;
+            }
+
+            if (confirm('Sei sicuro di voler eliminare questa proposta?')) {
+                // Rimuovi la proposta
+                proposals = proposals.filter(p => p.id !== proposalId);
+                
+                // Salva
+                saveProposalsToStorage();
+                
+                // Aggiorna UI
+                renderProposals();
+                
+                showNotification('Proposta eliminata con successo', 'success');
+                
+                // Aggiorna classifica
+                updateLeaderboardAfterDeletion();
+            }
+        }
+
+        // Aggiorna classifica dopo eliminazione
+        function updateLeaderboardAfterDeletion() {
+            if (currentUser) {
+                const userIndex = leaderboard.findIndex(s => s.name === currentUser.displayName);
+                
+                if (userIndex !== -1) {
+                    leaderboard[userIndex].proposals = Math.max(0, leaderboard[userIndex].proposals - 1);
+                    leaderboard[userIndex].points = Math.max(0, leaderboard[userIndex].points - 10);
+                    
+                    if (leaderboard[userIndex].proposals < 5 && leaderboard[userIndex].badges.includes('ideatore')) {
+                        leaderboard[userIndex].badges = leaderboard[userIndex].badges.filter(badge => badge !== 'ideatore');
+                    }
+                    
+                    leaderboard.sort((a, b) => b.points - a.points);
+                    saveLeaderboardToStorage();
+                    renderLeaderboard();
+                }
+            }
+        }
+        
+        
+        
+        // Carica classifica
+        function loadLeaderboard() {
+            const savedLeaderboard = localStorage.getItem('schoolLeaderboard');
+            if (savedLeaderboard) {
+                leaderboard = JSON.parse(savedLeaderboard);
+            }
+            renderLeaderboard();
+        }
+        
+        // Salva classifica
+        function saveLeaderboardToStorage() {
+            localStorage.setItem('schoolLeaderboard', JSON.stringify(leaderboard));
+        }
+        
+        // Renderizza classifica
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboardBody');
+            const emptyMessage = document.getElementById('emptyLeaderboard');
+            
+            if (leaderboard.length === 0) {
+                container.innerHTML = '';
+                emptyMessage.classList.remove('hidden');
+                return;
+            }
+            
+            emptyMessage.classList.add('hidden');
+            container.innerHTML = '';
+            
+            leaderboard.forEach((student, index) => {
+                const positionClass = index === 0 ? 'bg-yellow-400' : 
+                                    index === 1 ? 'bg-gray-300' : 
+                                    index === 2 ? 'bg-amber-600' : 'bg-gray-200';
+                
+                const badgesHtml = student.badges.map(badge => {
+                    const badgeIcons = {
+                        'campione': 'fa-medal text-yellow-500',
+                        'ideatore': 'fa-lightbulb text-indigo-500',
+                        'attivo': 'fa-fire text-orange-500',
+                        'popolare': 'fa-heart text-red-500',
+                        'collaboratore': 'fa-comments text-blue-500'
+                    };
+                    
+                    return `<div class="badge-animate"><i class="fas ${badgeIcons[badge]} text-xl" title="${badge}"></i></div>`;
+                }).join('');
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10 ${positionClass} rounded-full flex items-center justify-center">
+                                <span class="text-white font-bold">${index + 1}°</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10">
+                                <img class="h-10 w-10 rounded-full" src="https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=6366f1&color=fff" alt="${student.name}">
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-gray-900 dark:text-white">${student.name}</div>
+                                <div class="text-sm text-gray-500 dark:text-gray-400">${student.class}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900 dark:text-white">${student.proposals}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900 dark:text-white">${student.votes}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900 dark:text-white">${student.points}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex space-x-1">
+                            ${badgesHtml}
+                        </div>
+                    </td>
+                `;
+                
+                container.appendChild(row);
+            });
+        }
+        
+        // Aggiorna classifica
+        function updateLeaderboard() {
+            if (currentUser) {
+                const userIndex = leaderboard.findIndex(s => s.name === currentUser.displayName);
+                
+                if (userIndex === -1) {
+                    leaderboard.push({
+                        name: currentUser.displayName,
+                        class: currentUser.userClass,
+                        proposals: 1,
+                        votes: 1,
+                        points: 10,
+                        badges: ['attivo']
+                    });
+                } else {
+                    leaderboard[userIndex].proposals += 1;
+                    leaderboard[userIndex].votes += 1;
+                    leaderboard[userIndex].points += 10;
+                }
+                
+                leaderboard.sort((a, b) => b.points - a.points);
+                saveLeaderboardToStorage();
+                renderLeaderboard();
+            }
+        }
+        
+        // Carica dati utente
+        function loadUserData() {
+            const savedUserVotes = localStorage.getItem(`userVotes_${currentUser.uid}`);
+            if (savedUserVotes) {
+                userVotes = new Set(JSON.parse(savedUserVotes));
+            }
+        }
+        
+        // Salva voti utente
+        function saveUserVotesToStorage() {
+            if (currentUser) {
+                localStorage.setItem(`userVotes_${currentUser.uid}`, JSON.stringify([...userVotes]));
+            }
+        }
+        
+        // Utility: tempo trascorso
+        function getTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            const weeks = Math.floor(diff / 604800000);
+            
+            if (minutes < 60) return `${minutes} minuti fa`;
+            else if (hours < 24) return `${hours} ore fa`;
+            else if (days < 7) return `${days} giorni fa`;
+            else if (weeks < 4) return `${weeks} settimane fa`;
+            else return `${Math.floor(days/30)} mesi fa`;
+        }
+        
+        // Quiz (mantenuto uguale ma da aggiornare)
+        const quizQuestions = [
+            {
+                question: "Qual è l'anno di fondazione della scuola?",
+                answers: [
+                    { text: "1965", correct: false },
+                    { text: "1972", correct: true },
+                    { text: "1980", correct: false },
+                    { text: "1995", correct: false }
+                ]
+            },
+            {
+                question: "Quanti studenti frequentano attualmente la scuola?",
+                answers: [
+                    { text: "Circa 500", correct: false },
+                    { text: "Circa 750", correct: true },
+                    { text: "Oltre 1000", correct: false },
+                    { text: "Meno di 300", correct: false }
+                ]
+            }
+        ];
+        
+        let currentQuestion = 0;
+        let score = 0;
+        
+        function loadQuestion(questionIndex) {
+            const question = quizQuestions[questionIndex];
+            document.getElementById('questionText').textContent = question.question;
+            
+            const answerOptions = document.getElementById('answerOptions');
+            answerOptions.innerHTML = '';
+            
+            question.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'w-full text-left bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-white font-medium py-3 px-4 rounded-lg transition-all';
+                button.textContent = answer.text;
+                button.dataset.correct = answer.correct;
+                button.addEventListener('click', selectAnswer);
+                answerOptions.appendChild(button);
+            });
+            
+            const progress = ((questionIndex + 1) / quizQuestions.length) * 100;
+            document.getElementById('quizProgress').style.width = `${progress}%`;
+            
+            document.getElementById('prevButton').disabled = questionIndex === 0;
+            document.getElementById('nextButton').textContent = 
+                questionIndex === quizQuestions.length - 1 ? 'Termina' : 'Successivo';
+        }
+        
+        function selectAnswer(e) {
+            const selectedButton = e.target;
+            const correct = selectedButton.dataset.correct === 'true';
+            
+            if (correct) {
+                selectedButton.classList.add('bg-green-100', 'dark:bg-green-900', 'text-green-800', 'dark:text-green-200');
+                score += 10;
+            } else {
+                selectedButton.classList.add('bg-red-100', 'dark:bg-red-900', 'text-red-800', 'dark:text-red-200');
+            }
+            
+            const buttons = document.querySelectorAll('#answerOptions button');
+            buttons.forEach(button => {
+                button.disabled = true;
+                if (button.dataset.correct === 'true') {
+                    button.classList.add('bg-green-100', 'dark:bg-green-900', 'text-green-800', 'dark:text-green-200');
+                }
+            });
+        }
+        
+        function showResults() {
+            document.getElementById('questionContainer').classList.add('hidden');
+            document.getElementById('resultsContainer').classList.remove('hidden');
+            document.getElementById('scoreValue').textContent = score;
+            document.getElementById('prevButton').classList.add('hidden');
+            document.getElementById('nextButton').classList.add('hidden');
+        }
+        
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('resultsContainer').classList.add('hidden');
+            document.getElementById('questionContainer').classList.remove('hidden');
+            document.getElementById('prevButton').classList.remove('hidden');
+            document.getElementById('nextButton').classList.remove('hidden');
+            loadQuestion(0);
+        }
+        
+        function completeQuiz() {
+            document.getElementById('quizContainer').classList.add('hidden');
+            document.getElementById('quizCelebration').classList.remove('hidden');
+            
+            if (currentUser) {
+                updateLeaderboardWithQuizPoints();
+            }
+        }
+        
+        function updateLeaderboardWithQuizPoints() {
+            if (currentUser) {
+                const userIndex = leaderboard.findIndex(s => s.name === currentUser.displayName);
+                
+                if (userIndex === -1) {
+                    leaderboard.push({
+                        name: currentUser.displayName,
+                        class: currentUser.userClass,
+                        proposals: 0,
+                        votes: 0,
+                        points: 50,
+                        badges: ['attivo']
+                    });
+                } else {
+                    leaderboard[userIndex].points += 50;
+                }
+                
+                leaderboard.sort((a, b) => b.points - a.points);
+                saveLeaderboardToStorage();
+                renderLeaderboard();
+                showNotification('Hai guadagnato 50 punti per aver completato il quiz!', 'success');
+            }
+        }
+        
+        // Event listeners per il quiz
+        document.getElementById('nextButton').addEventListener('click', () => {
+            if (currentQuestion < quizQuestions.length - 1) {
+                currentQuestion++;
+                loadQuestion(currentQuestion);
+            } else {
+                showResults();
+            }
+        });
+        
+        document.getElementById('prevButton').addEventListener('click', () => {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion(currentQuestion);
+            }
+        });
+        
+        document.getElementById('restartQuiz').addEventListener('click', restartQuiz);
+        document.getElementById('closeQuiz').addEventListener('click', completeQuiz);
+        
+        // Inizializza l'app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Carica utente dal localStorage
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateUIAfterLogin();
+                loadUserData();
+            }
+            
+            loadQuestion(0);
+            loadProposals();
+            loadLeaderboard();
+            
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+            
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+                if (event.matches) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            });
+            
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+            
+            // DEBUG: Aggiungi console log per debugging
+            console.log('App inizializzata');
+            debugState();
+        });
+    </script>
+</body>
+</html>
